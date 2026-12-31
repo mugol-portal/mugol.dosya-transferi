@@ -239,6 +239,7 @@ body[data-renk=altin] .gol #kod span{box-shadow:0 4px 0 #d9b45a}
   <div class="grup">
     <button id="yukle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Uygulamayı yükle</button>
     <button id="renk"></button>
+    <button id="buyukYazi" aria-pressed="false"></button>
     <button id="tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>Açık / koyu tema</button>
     <details><summary>Nasıl çalışır?</summary>
       <p>Siteyi iki cihazda açın. Aynı ağdaysanız ikincisi birinciyi bulur. Bulamazsa diğer cihazın kodunu girin veya QR kodu okutun. Aktarım boyunca iki sayfa da açık kalsın.</p>
@@ -327,7 +328,10 @@ body[data-renk=altin] .gol #kod span{box-shadow:0 4px 0 #d9b45a}
 <div class="kart" id="gecmisKart">
   <h2>Aktarımlar</h2>
   <div id="gecmisDugmeleri">
+    <button id="topluPaylas" class="kucuk ek">Gelenleri paylaş</button>
+    <button id="raporKopyala" class="kucuk ek">Geçmişi kopyala</button>
     <button id="zipIndir" class="kucuk ek">Gelenleri ZIP indir</button>
+    <button id="duraklatBtn" class="kucuk ek">Sırayı duraklat</button>
     <button id="tumIptal" class="kucuk ek">Tümünü iptal et</button>
     <button id="listeTemizle" class="kucuk ek">Bitenleri temizle</button>
   </div>
@@ -617,6 +621,7 @@ function kur(c) {
     $("aktar").hidden = true;
     $("baglan").hidden = false;
     document.body.classList.remove("bagli");
+    duraklat(false);
     durum("Bağlantı kapandı");
   });
 }
@@ -896,6 +901,14 @@ function secileniGonder(secilen) {
   sirayaAl(liste);
 }
 
+// duraklatınca süren dosya tamamlanır, sıradakiler bekler
+let duraklama = null, duraklamaBitir = null;
+function duraklat(acik) {
+  if (acik && !duraklamaBitir) duraklama = new Promise(t => duraklamaBitir = t);
+  else if (!acik && duraklamaBitir) { duraklamaBitir(); duraklama = duraklamaBitir = null; }
+  document.getElementById("duraklatBtn").textContent = duraklamaBitir ? "Sıraya devam et" : "Sırayı duraklat";
+}
+
 function sirayaAl(dosyalar) {
   const c = conn;
   if (!c) return;
@@ -907,7 +920,7 @@ function sirayaAl(dosyalar) {
       bitir(k, "İptal edildi", "hata");
     });
     giden.set(id, k);
-    kuyruk = kuyruk.then(() => dosyaGonder(f, id, c)).catch(() => {
+    kuyruk = kuyruk.then(() => duraklama).then(() => dosyaGonder(f, id, c)).catch(() => {
       bitir(k, "Gönderilemedi", "hata");
       giden.delete(id);
     });
@@ -1097,6 +1110,27 @@ $("hazirlar").onclick = e => { // yazılmakta olan metne dokunmaz
   yolla({tur: "metin", metin: tus.textContent});
   kayit(tus.textContent, "Gönderilen metin");
   bildir("Mesaj gönderildi");
+};
+$("duraklatBtn").onclick = () => duraklat(!duraklamaBitir);
+function yaziBoyutu() {
+  const buyuk = !!oku("buyukYazi");
+  document.body.style.zoom = buyuk ? "1.15" : "";
+  $("buyukYazi").textContent = "Büyük görünüm: " + (buyuk ? "açık" : "kapalı");
+  $("buyukYazi").setAttribute("aria-pressed", buyuk);
+}
+$("buyukYazi").onclick = () => { yaz("buyukYazi", oku("buyukYazi") ? "" : "1"); yaziBoyutu(); };
+yaziBoyutu();
+$("topluPaylas").onclick = async () => {
+  if (!alinanlar.length) return bildir("Henüz alınan dosya yok");
+  if (!navigator.canShare?.({files: alinanlar})) return bildir("Bu dosyalar birlikte paylaşılamıyor");
+  try { await navigator.share({files: alinanlar}); }
+  catch (e) { if (e.name !== "AbortError") bildir("Paylaşılamadı, daha az dosyayla deneyin"); }
+};
+$("raporKopyala").onclick = () => {
+  const satirlar = [...$("gecmis").children].map(li =>
+    [...li.children].filter(c => !c.matches("button, a, progress, img, .hat")).map(c => c.textContent.trim()).filter(Boolean).join(": "));
+  if (!satirlar.length) return bildir("Geçmiş boş");
+  navigator.clipboard.writeText(satirlar.join("\n")).then(() => bildir("Geçmiş kopyalandı"), () => bildir("Kopyalanamadı"));
 };
 $("klasorBtn").onclick = () => $("klasor").click();
 $("klasor").onchange = e => { secileniGonder([...e.target.files].filter(f => !f.name.startsWith("."))); e.target.value = ""; };
