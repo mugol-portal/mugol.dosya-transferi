@@ -127,6 +127,11 @@ button.ek{background:var(--ic);color:var(--yazi);border:1px solid var(--cizgi)}
 #hazirlar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #kalan{margin:8px 0;text-align:center;font-weight:800}
 #kalan:empty{display:none}
+/* Aktarımlar başlığı ve araçları gösterilmez; dosya satırları (ilerleme, İptal, Kaydet) kalır */
+#gecmisKart h2,#gecmisDugmeleri,#ozet,#kalan,#gecmisAra{display:none!important}
+#nasil summary{cursor:pointer;font-weight:800;text-align:center}
+#nasil ol{margin:12px 0 0;padding-left:20px;text-align:left;font-size:14px}
+#nasil li{display:list-item;margin:6px 0;padding:0;border:0;background:none}
 @media(max-width:360px){body{padding-left:10px;padding-right:10px}.gol{padding-left:10px;padding-right:10px}#kod{gap:3px}#kod span:nth-child(3){margin-right:5px}.gol #kod span{font-size:26px}.ikili{flex-wrap:wrap}.hat{margin-left:8px;margin-right:8px}}
 @media(min-width:800px){body{max-width:860px}#baglan,#aktar{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}#baglan .kart,#aktar .kart{margin:0}#kes{grid-column:1/-1}}
 #ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -238,6 +243,8 @@ body[data-renk=altin] .gol #kod span{box-shadow:0 4px 0 #d9b45a}
   </div>
   <div class="grup">
     <button id="yukle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Uygulamayı yükle</button>
+    <button id="tamEkran" hidden>Tam ekran</button>
+    <button id="uygulamaPaylas">Uygulamayı paylaş</button>
     <button id="renk"></button>
     <button id="buyukYazi" aria-pressed="false"></button>
     <button id="tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>Açık / koyu tema</button>
@@ -276,6 +283,17 @@ body[data-renk=altin] .gol #kod span{box-shadow:0 4px 0 #d9b45a}
     <button id="sonBtn" hidden></button>
   </div>
 </div>
+
+<details class="kart" id="nasil">
+  <summary>Nasıl çalışır?</summary>
+  <ol>
+    <li>Bu sayfayı iki cihazda da açın ve aktarım bitene kadar açık tutun.</li>
+    <li>Bir cihazda diğerinin 6 haneli kodunu girip <b>Bağlan</b>'a dokunun ya da QR kodunu okutun.</li>
+    <li>Diğer cihazda <b>İzin ver</b>'e dokunun.</li>
+    <li><b>Dosya seç</b>, <b>Galeriden seç</b> veya <b>Klasör gönder</b> ile gönderin.</li>
+    <li>Karşıdan dosya almak için izin isteyin, sonra <b>Al</b> veya <b>Tümünü al</b>'a dokunun.</li>
+  </ol>
+</details>
 
 <div id="aktar" hidden>
   <div class="kart">
@@ -1131,6 +1149,19 @@ $("raporKopyala").onclick = () => {
     [...li.children].filter(c => !c.matches("button, a, progress, img, .hat")).map(c => c.textContent.trim()).filter(Boolean).join(": "));
   if (!satirlar.length) return bildir("Geçmiş boş");
   navigator.clipboard.writeText(satirlar.join("\n")).then(() => bildir("Geçmiş kopyalandı"), () => bildir("Kopyalanamadı"));
+};
+if (document.documentElement.requestFullscreen) $("tamEkran").hidden = false;
+$("tamEkran").onclick = () => {
+  const is = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  is.catch(() => bildir("Tam ekran açılamadı"));
+};
+document.addEventListener("fullscreenchange", () => $("tamEkran").textContent = document.fullscreenElement ? "Tam ekrandan çık" : "Tam ekran");
+$("uygulamaPaylas").onclick = async () => {
+  const url = location.href.split(/[?#]/)[0]; // bağlantı kodu eklenmez
+  try {
+    if (navigator.share) await navigator.share({title: "MuGöl Dosya Transferi", url});
+    else { await navigator.clipboard.writeText(url); alert("Adres kopyalandı."); }
+  } catch (e) { if (e.name !== "AbortError") alert("Paylaşılamadı: " + url); }
 };
 $("klasorBtn").onclick = () => $("klasor").click();
 $("klasor").onchange = e => { secileniGonder([...e.target.files].filter(f => !f.name.startsWith("."))); e.target.value = ""; };
