@@ -106,7 +106,22 @@ progress::-webkit-progress-value{border-radius:9px;background:repeating-linear-g
 progress::-moz-progress-bar{border-radius:9px;background:#12b5c9}
 progress[hidden]{display:none}
 @keyframes serit{to{background-position:44.13px 0}}
-@media(prefers-reduced-motion:reduce){.hat i,.bagli .hat i,progress::-webkit-progress-value{animation:none}}
+/* üstte animasyon yok; yalnızca aktarılan dosyanın satırında görünür */
+.hat{display:none}
+li .hat,.bagli li .hat{display:flex;margin:8px 0;color:var(--ana)}
+.bagli li .hat svg,li .hat svg{width:30px;height:30px}
+li .hat.al i{animation-direction:reverse}
+@media(prefers-reduced-motion:reduce){li .hat.al i,.hat i,.bagli .hat i,progress::-webkit-progress-value{animation:none}}
+#tuslar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+#tuslar button{width:100%;min-width:0;margin:0;padding:0;height:54px;border:0;border-radius:14px;background:var(--ic);color:var(--yazi);font-size:24px;font-weight:800;touch-action:manipulation}
+#tuslar button[data-is]{font-size:16px;color:var(--soluk)}
+#tuslar button:active{background:var(--ana);color:var(--yuzey);transform:scale(.96)}
+/* numaralar gizli; koda dokununca görünür. Kopyalama ve QR etkilenmez */
+#kod{cursor:pointer}
+#kod:not(.acik) span{-webkit-text-security:disc}
+button.ek{background:var(--ic);color:var(--yazi);border:1px solid var(--cizgi)}
+#klasorBtn{display:block;width:100%;margin-top:10px;padding:13px}
+#gecmisDugmeleri{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:360px){body{padding-left:10px;padding-right:10px}.gol{padding-left:10px;padding-right:10px}#kod{gap:3px}#kod span:nth-child(3){margin-right:5px}.gol #kod span{font-size:26px}.ikili{flex-wrap:wrap}.hat{margin-left:8px;margin-right:8px}}
 @media(min-width:800px){body{max-width:860px}#baglan,#aktar{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}#baglan .kart,#aktar .kart{margin:0}#kes{grid-column:1/-1}}
 #ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -166,7 +181,12 @@ li a.kucuk{background:#0f7a46}
 :is(#onay,#izin) svg{width:48px;height:48px;fill:none;stroke:#06163a;stroke-width:1.8;stroke-linecap:round}
 #onayAd{display:block;font-size:24px;font-weight:800;overflow-wrap:anywhere}
 :is(#onay,#izin) p{margin:4px 0 20px;color:#c7d6ff}
-:is(#onay,#izin) button{border:0;padding:15px}
+:is(#onay,#izin) button{display:block;width:100%;margin:10px 0 0;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:800}
+:is(#onay,#izin) button:active{transform:scale(.97)}
+:is(#onay,#izin) button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#izinBaslik{display:block;font-size:22px;font-weight:800}
+#izin ul{list-style:none;margin:0 0 10px;padding:12px 14px;border-radius:16px;background:#ffffff14;text-align:left;font-size:14px}
+#izin li{display:list-item;margin:0;padding:4px 0;border:0;background:none}
 :is(#onay,#izin) .kabul{background:linear-gradient(120deg,#4ade80,#2ee6d6);color:#052e1c}
 :is(#onay,#izin) .red{background:#ffffff1f;color:#fff}
 @media(prefers-reduced-motion:reduce){:is(#onay,#izin)[open],:is(#onay,#izin) .halka{animation:none}}
@@ -216,7 +236,7 @@ button.kucuk:disabled{opacity:.6}
   <div class="kart gol">
     <h2>Bağlantı kodunuz</h2>
     <p>Diğer cihaza bu kodu girin</p>
-    <div id="kod"></div>
+    <div id="kod" role="button" tabindex="0" aria-label="Kodu göster veya gizle"></div>
     <div class="ikili">
       <button id="kopyalaKod"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 0 0-3 3v9"/></svg>Kodu kopyala</button>
       <button id="davet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Davet et</button>
@@ -225,7 +245,13 @@ button.kucuk:disabled{opacity:.6}
   </div>
   <div class="kart">
     <h2>Başka cihaza bağlan</h2>
-    <input id="hedef" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="6 haneli kod">
+    <input id="hedef" inputmode="none" autocomplete="off" maxlength="6" placeholder="000000" aria-label="6 haneli kod">
+    <div id="tuslar" hidden role="group" aria-label="Rakam klavyesi">
+      <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+      <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+      <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+      <button type="button" data-is="temizle">Temizle</button><button type="button">0</button><button type="button" data-is="sil" aria-label="Son rakamı sil">⌫</button>
+    </div>
     <button id="baglanBtn" class="ana">Bağlan</button>
     <button id="tara">QR kod okut</button>
     <button id="sonBtn" hidden></button>
@@ -240,6 +266,8 @@ button.kucuk:disabled{opacity:.6}
       <button id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotoğraf çek</button>
       <button id="galeriBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M5 18l5-6 4 4 3-3 3 4"/></svg>Galeriden seç</button>
     </div>
+    <button id="klasorBtn" class="kucuk ek">Klasör gönder</button>
+    <input type="file" id="klasor" webkitdirectory multiple hidden>
     <input type="file" id="galeri" accept="image/*,video/*" multiple hidden>
     <input type="file" id="foto" accept="image/*" capture="environment" hidden>
   </div>
@@ -258,6 +286,7 @@ button.kucuk:disabled{opacity:.6}
     <input type="file" id="paylasSec" multiple hidden>
     <div id="uzak" hidden>
       <input id="ara" type="search" placeholder="Dosya adı ara" aria-label="Dosya adı ara">
+      <button id="tumunuAl" class="ana">Tümünü al</button>
       <ul id="uzakListe"></ul>
     </div>
   </div>
@@ -266,6 +295,10 @@ button.kucuk:disabled{opacity:.6}
 
 <div class="kart" id="gecmisKart">
   <h2>Aktarımlar</h2>
+  <div id="gecmisDugmeleri">
+    <button id="tumIptal" class="kucuk ek">Tümünü iptal et</button>
+    <button id="listeTemizle" class="kucuk ek">Bitenleri temizle</button>
+  </div>
   <ul id="gecmis"></ul>
 </div>
 
@@ -275,15 +308,21 @@ button.kucuk:disabled{opacity:.6}
     <b id="onayAd"></b>
     <p>bu cihaza bağlanmak istiyor</p>
     <button value="evet" class="kabul">İzin ver</button>
-    <button value="hayir" class="red">Reddet</button>
+    <button value="hayir" class="red" autofocus>Reddet</button>
   </form>
 </dialog>
 
 <dialog id="izin" aria-labelledby="izinBaslik">
+  <div class="halka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
   <b id="izinBaslik">Dosyalarınız isteniyor</b>
-  <p>Karşı cihaz dosyalarınızı görmek istiyor. İzin verirseniz bir klasör seçin. O klasördeki dosyaları görüp alabilir.</p>
+  <p>Karşı cihaz dosyalarınızı görmek istiyor.</p>
+  <ul>
+    <li>Yalnızca sizin seçtikleriniz görünür.</li>
+    <li>Karşı cihaz bunları indirebilir.</li>
+    <li>“Paylaşımı durdur” ile yeni indirmeleri kapatabilirsiniz.</li>
+  </ul>
   <button id="izinVer" class="kabul">İzin ver ve klasör seç</button>
-  <button id="izinRed" class="red">Reddet</button>
+  <button id="izinRed" class="red" autofocus>Reddet</button>
 </dialog>
 
 <dialog id="tarayici" aria-label="QR kod okut">
@@ -349,6 +388,11 @@ function ilerle(k, yapilan, yon) {
   const hiz = yapilan / Math.max((Date.now() - k.basladi) / 1000, 0.5);
   const yuzde = Math.floor(100 * yapilan / (k.boyut || 1));
   k.cubuk.value = yuzde;
+  if (!k.hat) { // üstteki animasyonun kopyası; gelen dosyada çizgiler ters yöne akar
+    k.hat = document.querySelector(".hat").cloneNode(true);
+    k.hat.classList.toggle("al", yon === "Alınıyor");
+    k.cubuk.before(k.hat);
+  }
   document.title = "%" + yuzde + " · MuGöl Dosya Transferi";
   k.bilgi.textContent = yon + " %" + yuzde + " · " + boyutYaz(hiz) + "/sn · kalan " +
     sureYaz(Math.ceil((k.boyut - yapilan) / (hiz || 1)));
@@ -361,6 +405,7 @@ function bitir(k, metin, sinif) {
   k.li.className = sinif;
   k.cubuk.hidden = true;
   k.iptal.hidden = true;
+  k.hat?.remove();
   document.title = "MuGöl Dosya Transferi";
 }
 
@@ -422,7 +467,7 @@ const yaz = (a, d) => { try { localStorage.setItem(a, d); } catch {} };
 function sonCihaziGoster() {
   const kod = oku("sonCihaz");
   $("sonBtn").hidden = !/^\d{6}$/.test(kod);
-  $("sonBtn").textContent = "Son cihaza bağlan (" + kod + ")";
+  $("sonBtn").textContent = "Son cihaza bağlan";
 }
 
 function baslat(gecici) {
@@ -687,6 +732,20 @@ function sirayaAl(dosyalar) {
 
 const davetLinki = () => location.href.split(/[?#]/)[0] + "?kod=" + $("kod").textContent;
 
+// uygulamanın kendi rakam klavyesi; fiziksel klavye ve yapıştırma da çalışır
+$("tuslar").onclick = e => {
+  const tus = e.target.closest("button");
+  if (!tus) return;
+  const kutu = $("hedef"), is = tus.dataset.is;
+  kutu.value = is === "temizle" ? "" : is === "sil" ? kutu.value.slice(0, -1) : (kutu.value + tus.textContent).slice(0, 6);
+  kutu.dispatchEvent(new Event("input"));
+  navigator.vibrate?.(15);
+};
+
+// rakam klavyesi gizli durur; kutuya dokununca açılır, Bağlan'a basınca kapanır
+$("hedef").onclick = $("hedef").onfocus = () => $("tuslar").hidden = false;
+$("baglanBtn").addEventListener("click", () => $("tuslar").hidden = true);
+
 $("baglanBtn").onclick = () => {
   const kod = $("hedef").value.trim();
   if (!/^\d{6}$/.test(kod)) return durum("6 haneli kodu girin.");
@@ -747,6 +806,8 @@ $("menuAc").onclick = () => $("menu").showModal();
 $("menuKapat").onclick = () => $("menu").close();
 $("menu").onclick = e => { if (e.target === $("menu")) { const r = $("menu").getBoundingClientRect(); if (e.clientX > r.right) $("menu").close(); } };
 $("sonBtn").onclick = () => { $("hedef").value = oku("sonCihaz"); $("baglanBtn").click(); };
+$("kod").onclick = () => $("kod").classList.toggle("acik");
+$("kod").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("kod").click(); } };
 $("kopyalaKod").onclick = () => navigator.clipboard.writeText($("kod").textContent)
   .then(() => durum("Kod kopyalandı"), () => durum("Kopyalanamadı. Kodu elle yazın."));
 $("hepsiniKaydet").onclick = () => {
@@ -815,6 +876,16 @@ try { localStorage.removeItem("gecmis"); } catch {}
 
 $("galeriBtn").onclick = () => $("galeri").click();
 $("galeri").onchange = e => { sirayaAl(e.target.files); e.target.value = ""; };
+$("klasorBtn").onclick = () => $("klasor").click();
+$("klasor").onchange = e => { sirayaAl([...e.target.files].filter(f => !f.name.startsWith("."))); e.target.value = ""; };
+$("tumIptal").onclick = () => {
+  for (const b of $("gecmis").querySelectorAll("li progress:not([hidden]) ~ button:not([hidden])")) b.click();
+};
+$("listeTemizle").onclick = () => {
+  const bitenler = $("gecmis").querySelectorAll("li.tamam, li.hata");
+  if (bitenler.length && confirm("Biten aktarımlar listeden silinsin mi? Kaydetmediğiniz dosyalar kaybolur."))
+    bitenler.forEach(li => li.remove());
+};
 $("fotoBtn").onclick = () => $("foto").click();
 $("foto").onchange = e => { sirayaAl(e.target.files); e.target.value = ""; };
 
@@ -902,6 +973,7 @@ async function klasorTara(klasor, yol, sonuc, derinlik) {
     else if (derinlik < 3) await klasorTara(h, yol + ad + "/", sonuc, derinlik + 1);
   }
 }
+if (!window.showDirectoryPicker) document.getElementById("izinVer").textContent = "İzin ver ve dosya seç";
 const vazgec = () => { if (conn?.open) yolla({tur: "ret"}); };
 el("izinVer").onclick = async () => {
   el("izin").close();
@@ -949,9 +1021,13 @@ function paylasimMesaji(m) {
     return li;
   }));
   el("uzak").hidden = !m.dosyalar.length;
-  bilgi(m.dosyalar.length ? "İstediğiniz dosyada Al düğmesine dokunun." : "Paylaşılan dosya yok.");
+  bilgi(m.dosyalar.length ? m.dosyalar.length + " dosya geldi. Hepsi için Tümünü al'a dokunun." : "Paylaşılan dosya yok.");
   return true;
 }
+// aramada gizlenen ve zaten istenen dosyalar atlanır
+el("tumunuAl").onclick = () => {
+  for (const li of el("uzakListe").children) if (!li.hidden) li.querySelector("button").click();
+};
 el("ara").oninput = e => {
   const q = e.target.value.toLocaleLowerCase("tr");
   for (const li of el("uzakListe").children) li.hidden = !li.firstChild.textContent.toLocaleLowerCase("tr").includes(q);
