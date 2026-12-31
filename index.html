@@ -158,23 +158,26 @@ button.kucuk{background:linear-gradient(120deg,#4f46e5,#7c3aed)}
 li a.kucuk{background:#0f7a46}
 #aktar .ikili svg{stroke:currentColor}
 #hepsiniKaydet svg{stroke:#16a34a}#yukle svg{stroke:#db2777}#tema svg{stroke:#f59e0b}
-#onay{margin:auto;height:auto;width:min(340px,90vw);padding:28px 20px 16px;border-radius:28px;text-align:center;background:linear-gradient(160deg,#0b1f4d 35%,#4c1d95);color:#fff;box-shadow:0 20px 60px #0008}
-#onay[open]{animation:belir .2s ease-out}
+:is(#onay,#izin){margin:auto;height:auto;width:min(340px,90vw);padding:28px 20px 16px;border-radius:28px;text-align:center;background:linear-gradient(160deg,#0b1f4d 35%,#4c1d95);color:#fff;box-shadow:0 20px 60px #0008}
+:is(#onay,#izin)[open]{animation:belir .2s ease-out}
 @keyframes belir{from{transform:scale(.9);opacity:0}}
-#onay .halka{width:96px;height:96px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(120deg,#38bdf8,#2ee6d6);animation:nabiz 1.4s infinite}
+:is(#onay,#izin) .halka{width:96px;height:96px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(120deg,#38bdf8,#2ee6d6);animation:nabiz 1.4s infinite}
 @keyframes nabiz{from{box-shadow:0 0 0 0 #2ee6d680}to{box-shadow:0 0 0 18px #2ee6d600}}
-#onay svg{width:48px;height:48px;fill:none;stroke:#06163a;stroke-width:1.8;stroke-linecap:round}
+:is(#onay,#izin) svg{width:48px;height:48px;fill:none;stroke:#06163a;stroke-width:1.8;stroke-linecap:round}
 #onayAd{display:block;font-size:24px;font-weight:800;overflow-wrap:anywhere}
-#onay p{margin:4px 0 20px;color:#c7d6ff}
-#onay button{border:0;padding:15px}
-#onay .kabul{background:linear-gradient(120deg,#4ade80,#2ee6d6);color:#052e1c}
-#onay .red{background:#ffffff1f;color:#fff}
-@media(prefers-reduced-motion:reduce){#onay[open],#onay .halka{animation:none}}
-#paylasBtn{border:0;color:#fff;background:linear-gradient(120deg,#1d5fe0,#7c3aed)}
+:is(#onay,#izin) p{margin:4px 0 20px;color:#c7d6ff}
+:is(#onay,#izin) button{border:0;padding:15px}
+:is(#onay,#izin) .kabul{background:linear-gradient(120deg,#4ade80,#2ee6d6);color:#052e1c}
+:is(#onay,#izin) .red{background:#ffffff1f;color:#fff}
+@media(prefers-reduced-motion:reduce){:is(#onay,#izin)[open],:is(#onay,#izin) .halka{animation:none}}
+#izinIste{border:0;color:#fff;background:linear-gradient(120deg,#1d5fe0,#7c3aed)}
 #ortak p{margin:6px 0 0;font-size:13px;color:var(--soluk)}
 #uzak{margin-top:14px}
 #uzakListe{max-height:320px;overflow:auto}
 button.kucuk:disabled{opacity:.6}
+#durdur{border:0;color:#fff;background:#be123c}
+#ortakBilgi:empty{display:none}
+#izinBaslik{display:block;font-size:22px}
 </style>
 </head>
 <body data-sekme="aktar">
@@ -248,12 +251,12 @@ button.kucuk:disabled{opacity:.6}
     </div>
   </div>
   <div class="kart" id="ortak">
-    <h2>Dosya paylaşımı</h2>
-    <button id="paylasBtn">Dosyalarımdan seçip karşıya göster</button>
+    <h2>Karşı telefonun dosyaları</h2>
+    <button id="izinIste">Dosyalarını görmek için izin iste</button>
+    <p id="ortakBilgi" role="status"></p>
+    <button id="durdur" hidden>Paylaşımı durdur</button>
     <input type="file" id="paylasSec" multiple hidden>
-    <p id="ortakBilgi">Karşı telefon yalnızca sizin seçtiğiniz dosyaları görür ve isteyebilir.</p>
     <div id="uzak" hidden>
-      <b>Karşı telefonun paylaştıkları</b>
       <input id="ara" type="search" placeholder="Dosya adı ara" aria-label="Dosya adı ara">
       <ul id="uzakListe"></ul>
     </div>
@@ -274,6 +277,13 @@ button.kucuk:disabled{opacity:.6}
     <button value="evet" class="kabul">İzin ver</button>
     <button value="hayir" class="red">Reddet</button>
   </form>
+</dialog>
+
+<dialog id="izin" aria-labelledby="izinBaslik">
+  <b id="izinBaslik">Dosyalarınız isteniyor</b>
+  <p>Karşı cihaz dosyalarınızı görmek istiyor. İzin verirseniz bir klasör seçin. O klasördeki dosyaları görüp alabilir.</p>
+  <button id="izinVer" class="kabul">İzin ver ve klasör seç</button>
+  <button id="izinRed" class="red">Reddet</button>
 </dialog>
 
 <dialog id="tarayici" aria-label="QR kod okut">
@@ -868,24 +878,69 @@ const gecmisYerlestir = () => {
 new MutationObserver(gecmisYerlestir).observe(document.getElementById("aktar"), {attributes: true, attributeFilter: ["hidden"]});
 gecmisYerlestir();
 
-// Paylaşım: yalnızca kullanıcının seçtiği dosyalar listelenir ve istenirse gönderilir
+// Paylaşım: karşı taraf izin ister; dosyalar ancak sahibi onaylayıp klasör seçerse görünür
 let paylasilan = [];
-document.getElementById("paylasBtn").onclick = () => document.getElementById("paylasSec").click();
-document.getElementById("paylasSec").onchange = e => {
+const el = id => document.getElementById(id);
+const bilgi = m => el("ortakBilgi").textContent = m;
+
+el("izinIste").onclick = () => { if (conn?.open) { yolla({tur: "izin"}); bilgi("Karşı cihazın onayı bekleniyor…"); } };
+
+async function listeGonder(girdiler) {
   if (!conn?.open) return;
-  paylasilan = [...e.target.files].slice(0, 300);
-  e.target.value = "";
-  yolla({tur: "liste", dosyalar: paylasilan.map(f => ({ad: f.name.slice(0, 120), boyut: f.size}))});
-  document.getElementById("ortakBilgi").textContent = paylasilan.length + " dosya karşı telefona gösteriliyor.";
+  paylasilan = girdiler;
+  const dosyalar = [];
+  for (const g of girdiler) dosyalar.push({ad: g.yol.slice(-120), boyut: (await g.al()).size});
+  yolla({tur: "liste", dosyalar});
+  el("durdur").hidden = false;
+  bilgi(dosyalar.length + " dosyanız karşı cihaza açık.");
+}
+async function klasorTara(klasor, yol, sonuc, derinlik) {
+  for await (const [ad, h] of klasor.entries()) {
+    if (sonuc.length >= 300) return;
+    if (ad.startsWith(".")) continue;
+    if (h.kind === "file") sonuc.push({yol: yol + ad, al: () => h.getFile()});
+    else if (derinlik < 3) await klasorTara(h, yol + ad + "/", sonuc, derinlik + 1);
+  }
+}
+const vazgec = () => { if (conn?.open) yolla({tur: "ret"}); };
+el("izinVer").onclick = async () => {
+  el("izin").close();
+  if (!window.showDirectoryPicker) return el("paylasSec").click(); // klasör desteği yoksa dosyalar tek tek seçilir
+  try {
+    const klasor = await showDirectoryPicker();
+    bilgi("Klasör okunuyor…");
+    const sonuc = [];
+    await klasorTara(klasor, "", sonuc, 0);
+    await listeGonder(sonuc);
+  } catch { bilgi(""); vazgec(); }
 };
+el("izinRed").onclick = () => { el("izin").close(); vazgec(); };
+el("izin").addEventListener("cancel", vazgec);
+el("paylasSec").onchange = e => {
+  const secilen = [...e.target.files].slice(0, 300);
+  e.target.value = "";
+  listeGonder(secilen.map(f => ({yol: f.name, al: async () => f})));
+};
+el("paylasSec").addEventListener("cancel", vazgec);
+el("durdur").onclick = () => {
+  paylasilan = [];
+  if (conn?.open) yolla({tur: "liste", dosyalar: []});
+  el("durdur").hidden = true;
+  bilgi("Paylaşım durduruldu.");
+};
+
 function paylasimMesaji(m) {
+  if (m.tur === "izin") {
+    if (!el("izin").open) { el("izin").showModal(); navigator.vibrate?.(200); bipCal(); }
+    return true;
+  }
+  if (m.tur === "ret") { bilgi("Karşı cihaz izin vermedi."); return true; }
   if (m.tur === "iste") {
-    if (paylasilan[m.no]) sirayaAl([paylasilan[m.no]]);
+    paylasilan[m.no]?.al().then(f => sirayaAl([f])).catch(() => bilgi("Dosya okunamadı."));
     return true;
   }
   if (m.tur !== "liste") return false;
-  const liste = document.getElementById("uzakListe");
-  liste.replaceChildren(...m.dosyalar.map((d, no) => {
+  el("uzakListe").replaceChildren(...m.dosyalar.map((d, no) => {
     const li = document.createElement("li"), ad = oge("div", d.ad), dugme = oge("button", "Al · " + boyutYaz(d.boyut));
     ad.className = "ad";
     dugme.className = "kucuk";
@@ -893,21 +948,22 @@ function paylasimMesaji(m) {
     li.append(ad, dugme);
     return li;
   }));
-  document.getElementById("uzak").hidden = !m.dosyalar.length;
-  navigator.vibrate?.(150);
+  el("uzak").hidden = !m.dosyalar.length;
+  bilgi(m.dosyalar.length ? "İstediğiniz dosyada Al düğmesine dokunun." : "Paylaşılan dosya yok.");
   return true;
 }
-document.getElementById("ara").oninput = e => {
+el("ara").oninput = e => {
   const q = e.target.value.toLocaleLowerCase("tr");
-  for (const li of document.getElementById("uzakListe").children) li.hidden = !li.firstChild.textContent.toLocaleLowerCase("tr").includes(q);
+  for (const li of el("uzakListe").children) li.hidden = !li.firstChild.textContent.toLocaleLowerCase("tr").includes(q);
 };
 new MutationObserver(() => {
-  if (!document.getElementById("aktar").hidden) return;
+  if (!el("aktar").hidden) return;
   paylasilan = [];
-  document.getElementById("uzakListe").replaceChildren();
-  document.getElementById("uzak").hidden = true;
-  document.getElementById("ortakBilgi").textContent = "Karşı telefon yalnızca sizin seçtiğiniz dosyaları görür ve isteyebilir.";
-}).observe(document.getElementById("aktar"), {attributes: true, attributeFilter: ["hidden"]});
+  el("uzakListe").replaceChildren();
+  el("uzak").hidden = el("durdur").hidden = true;
+  el("izin").close();
+  bilgi("");
+}).observe(el("aktar"), {attributes: true, attributeFilter: ["hidden"]});
 </script>
 </body>
 </html>
