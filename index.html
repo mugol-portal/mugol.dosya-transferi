@@ -84,8 +84,6 @@ nav button[aria-current=page]{background:#0b1f4d;color:#fff}
 :root[data-tema=koyu] nav button[aria-current=page]{background:var(--turkuaz);color:#06163a}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #rozet{min-width:20px;border-radius:99px;background:var(--kotu);color:var(--yuzey);font-size:12px}
-body[data-sekme=aktar] #gecmisKart,body[data-sekme=gecmis] :is(#baglan,#aktar,.hat,#durum){display:none}
-body[data-sekme=gecmis] #gecmisKart{margin-top:18px}
 [hidden]{display:none!important}
 .gol{position:relative;overflow:hidden;isolation:isolate;padding:22px 16px 12px;background:linear-gradient(160deg,#0b1f4d 45%,#1746a8);box-shadow:0 14px 30px #0b1f4d40}
 .gol::before{content:"";position:absolute;z-index:-1;top:-130px;right:-110px;width:280px;height:280px;border-radius:50%;background:repeating-radial-gradient(circle,#2ee6d62e 0 2px,transparent 2px 28px)}
@@ -127,6 +125,8 @@ li::after{content:"";display:block;clear:both}
 .logo img{object-fit:cover}
 #sure{margin:-12px 0 14px;text-align:center;font-size:13px;color:var(--soluk);font-variant-numeric:tabular-nums}
 #sure:empty,body[data-sekme=gecmis] :is(#sure,#yenile){display:none}
+#gecmisKart:has(#gecmis:empty){display:none}
+body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body data-sekme="aktar">
@@ -142,9 +142,7 @@ li::after{content:"";display:block;clear:both}
     <input id="cihazAdi" maxlength="30" placeholder="Örn. Telefonum">
   </div>
   <div class="grup">
-    <button id="gecmiseGit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/></svg>Aktarım geçmişi</button>
     <button id="hepsiniKaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Gelen dosyaları kaydet</button>
-    <button id="temizle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Biten aktarımları temizle</button>
   </div>
   <div class="grup">
     <button id="otoKayit" aria-pressed="false"></button>
@@ -201,24 +199,9 @@ li::after{content:"";display:block;clear:both}
 </div>
 
 <div class="kart" id="gecmisKart">
-  <h2>Aktarım geçmişi</h2>
-  <div id="ozet">
-    <div>Bu oturumda gönderilen<b id="ozet-giden">0 dosya</b></div>
-    <div>Bu oturumda alınan<b id="ozet-gelen">0 dosya</b></div>
-  </div>
-  <div id="filtre" role="group" aria-label="Geçmişi süz">
-    <button data-f="hepsi" aria-pressed="true">Tümü</button>
-    <button data-f="giden" aria-pressed="false">Giden</button>
-    <button data-f="gelen" aria-pressed="false">Gelen</button>
-  </div>
-  <input type="search" id="ara" placeholder="Geçmişte ara" aria-label="Geçmişte ara">
+  <h2>Aktarımlar</h2>
   <ul id="gecmis"></ul>
 </div>
-
-<nav aria-label="Bölümler">
-  <button id="sekmeAktar" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg>Aktar</button>
-  <button id="sekmeGecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Geçmiş<span id="rozet" hidden></span></button>
-</nav>
 
 <dialog id="tarayici" aria-label="QR kod okut">
   <p>Diğer cihazdaki QR kodu kameraya gösterin.</p>
@@ -290,19 +273,10 @@ function ilerle(k, yapilan, yon) {
 
 const sureYaz = sn => sn < 60 ? sn + " sn" : sn < 3600 ? Math.ceil(sn / 60) + " dk" : Math.floor(sn / 3600) + " sa " + Math.floor(sn % 3600 / 60) + " dk";
 
-const toplam = {giden: [0, 0], gelen: [0, 0]}; // [adet, bayt]
-function ozetEkle(yon, boyut) {
-  toplam[yon][0]++;
-  toplam[yon][1] += boyut;
-  for (const y in toplam) $("ozet-" + y).textContent = toplam[y][0] + " dosya · " + boyutYaz(toplam[y][1]);
-}
-
 function bitir(k, metin, sinif) {
-  if (sinif === "tamam") ozetEkle(k.li.dataset.yon, k.boyut);
   k.bilgi.textContent = metin;
   k.li.className = sinif;
   k.cubuk.hidden = true;
-  if (sinif === "tamam") gecmiseYaz(k.li.querySelector(".ad").textContent, metin);
   k.iptal.hidden = true;
   document.title = "MuGöl Dosya Transferi";
 }
@@ -492,12 +466,12 @@ async function diskSil(g) {
   } catch {}
 }
 
-// Bir günden eski geçici dosyaları siler
+// Önceki açılıştan kalan geçici dosyaları siler (yazılmakta olanlar silinemez)
 (async () => {
   try {
     const klasor = await gelenKlasoru();
     for await (const ad of klasor.keys())
-      if (Date.now() - parseInt(ad) > 864e5) await klasor.removeEntry(ad).catch(() => {});
+      await klasor.removeEntry(ad).catch(() => {});
   } catch {}
 })();
 
@@ -554,9 +528,7 @@ async function dosyaGonder(f, id, c) {
   }
   gonder({tur: "son"});
   bitir(k, "Gönderildi · " + boyutYaz(f.size), "tamam");
-  const tekrar = oge("button", "Tekrar gönder", "kucuk");
-  tekrar.onclick = () => conn?.open ? sirayaAl([f]) : durum("Önce bir cihaza bağlanın.");
-  k.li.append(tekrar);
+  setTimeout(() => k.li.remove(), 4000);
   giden.delete(id);
 }
 
@@ -608,7 +580,8 @@ $("gonder").onclick = () => {
   if (!t.trim() || !conn) return;
   if (t.length > 4000) return durum("Metin çok uzun, dosya olarak gönderin.");
   yolla({tur: "metin", metin: t});
-  kayit(t, "Gönderilen metin");
+  const {li} = kayit(t, "Gönderilen metin");
+  setTimeout(() => li.remove(), 4000);
   $("metin").value = "";
 };
 
@@ -633,16 +606,6 @@ $("tema").onclick = () => {
 $("menuAc").onclick = () => $("menu").showModal();
 $("menuKapat").onclick = () => $("menu").close();
 $("menu").onclick = e => { if (e.target === $("menu")) { const r = $("menu").getBoundingClientRect(); if (e.clientX > r.right) $("menu").close(); } };
-$("gecmiseGit").onclick = () => { $("menu").close(); sekmeAc("gecmis"); };
-$("temizle").onclick = () => {
-  yaz("gecmis", "[]");
-  for (const li of [...$("gecmis").children]) {
-    const cubuk = li.querySelector("progress");
-    if (!cubuk || cubuk.hidden) li.remove();
-  }
-  $("menu").close();
-};
-
 $("sonBtn").onclick = () => { $("hedef").value = oku("sonCihaz"); $("baglanBtn").click(); };
 $("kopyalaKod").onclick = () => navigator.clipboard.writeText($("kod").textContent)
   .then(() => durum("Kod kopyalandı"), () => durum("Kopyalanamadı. Kodu elle yazın."));
@@ -707,28 +670,8 @@ $("tara").onclick = async () => {
 $("taraKapat").onclick = () => $("tarayici").close();
 $("tarayici").onclose = kamerayiKapat;
 
-// Geçmişte yalnızca dosya adı ve durumu saklanır; metinler ve dosya içerikleri saklanmaz
-function gecmisOku() {
-  try { const l = JSON.parse(oku("gecmis")); return Array.isArray(l) ? l : []; } catch { return []; }
-}
-function gecmiseYaz(ad, bilgi) {
-  const tarih = new Date().toLocaleString("tr-TR", {dateStyle: "short", timeStyle: "short"});
-  yaz("gecmis", JSON.stringify([...gecmisOku(), {ad, bilgi: bilgi + " · " + tarih}].slice(-50)));
-}
-for (const g of gecmisOku()) kayit(g.ad, g.bilgi).li.className = "tamam";
-
-let filtre = "hepsi";
-function suz() {
-  const q = $("ara").value.toLocaleLowerCase("tr");
-  for (const li of $("gecmis").children)
-    li.hidden = (filtre !== "hepsi" && li.dataset.yon !== filtre) || !li.textContent.toLocaleLowerCase("tr").includes(q);
-}
-$("ara").oninput = suz;
-for (const d of $("filtre").children) d.onclick = () => {
-  filtre = d.dataset.f;
-  for (const x of $("filtre").children) x.setAttribute("aria-pressed", x === d);
-  suz();
-};
+// Geçmiş tutulmaz; eski sürümün kaydettiği listeyi de siler
+try { localStorage.removeItem("gecmis"); } catch {}
 
 $("fotoBtn").onclick = () => $("foto").click();
 $("foto").onchange = e => { sirayaAl(e.target.files); e.target.value = ""; };
@@ -762,28 +705,6 @@ function bipCal() {
   o.start();
   o.stop(sesAygiti.currentTime + 0.15);
 }
-
-let yeniSayisi = 0;
-function rozetYaz() {
-  $("rozet").textContent = yeniSayisi;
-  $("rozet").hidden = !yeniSayisi;
-}
-function sekmeAc(ad) {
-  document.body.dataset.sekme = ad;
-  $("sekmeAktar").toggleAttribute("aria-current", false);
-  $("sekmeGecmis").toggleAttribute("aria-current", false);
-  $(ad === "aktar" ? "sekmeAktar" : "sekmeGecmis").setAttribute("aria-current", "page");
-  if (ad === "gecmis") { yeniSayisi = 0; rozetYaz(); }
-  scrollTo(0, 0);
-}
-$("sekmeAktar").onclick = () => sekmeAc("aktar");
-$("sekmeGecmis").onclick = () => sekmeAc("gecmis");
-// Aktar sekmesindeyken eklenen her kayıt rozette sayılır
-new MutationObserver(kayitlar => {
-  if (document.body.dataset.sekme === "gecmis") return;
-  for (const k of kayitlar) yeniSayisi += k.addedNodes.length;
-  rozetYaz();
-}).observe($("gecmis"), {childList: true});
 
 // Çevrimdışı uyarısı
 addEventListener("offline", () => durum("İnternet yok. Bağlantı gelince yeniden deneyin."));
