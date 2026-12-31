@@ -116,12 +116,17 @@ li .hat.al i{animation-direction:reverse}
 #tuslar button{width:100%;min-width:0;margin:0;padding:0;height:54px;border:0;border-radius:14px;background:var(--ic);color:var(--yazi);font-size:24px;font-weight:800;touch-action:manipulation}
 #tuslar button[data-is]{font-size:16px;color:var(--soluk)}
 #tuslar button:active{background:var(--ana);color:var(--yuzey);transform:scale(.96)}
-/* numaralar gizli; koda dokununca görünür. Kopyalama ve QR etkilenmez */
-#kod{cursor:pointer}
-#kod:not(.acik) span{-webkit-text-security:disc}
 button.ek{background:var(--ic);color:var(--yazi);border:1px solid var(--cizgi)}
 #klasorBtn{display:block;width:100%;margin-top:10px;padding:13px}
 #gecmisDugmeleri{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#tur{width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--ic);color:var(--yazi);font:inherit}
+#ozet{margin:8px 0;text-align:center;font-size:13px;color:var(--soluk)}
+#ozet:empty{display:none}
+#caldir{display:block;width:100%;padding:13px}
+#gecmisAra{width:100%;margin:8px 0;padding:11px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--ic);color:var(--yazi);font:inherit}
+#hazirlar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#kalan{margin:8px 0;text-align:center;font-weight:800}
+#kalan:empty{display:none}
 @media(max-width:360px){body{padding-left:10px;padding-right:10px}.gol{padding-left:10px;padding-right:10px}#kod{gap:3px}#kod span:nth-child(3){margin-right:5px}.gol #kod span{font-size:26px}.ikili{flex-wrap:wrap}.hat{margin-left:8px;margin-right:8px}}
 @media(min-width:800px){body{max-width:860px}#baglan,#aktar{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}#baglan .kart,#aktar .kart{margin:0}#kes{grid-column:1/-1}}
 #ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -199,6 +204,16 @@ button.kucuk:disabled{opacity:.6}
 #ortakBilgi:empty{display:none}
 #izinBaslik{display:block;font-size:22px}
 </style>
+<style>
+/* renk temaları: kod kartı ve menü düğmesi */
+body[data-renk=zumrut] .gol,body[data-renk=zumrut] #menuAc{background:linear-gradient(160deg,#052e26 40%,#0f766e)}
+body[data-renk=altin] .gol,body[data-renk=altin] #menuAc{background:linear-gradient(160deg,#121017 45%,#5c4314)}
+body[data-renk=altin] .gol{box-shadow:0 0 0 1.5px #d9b45a,0 18px 40px #0005}
+body[data-renk=altin] .gol #kod span{box-shadow:0 4px 0 #d9b45a}
+#bildirim{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;max-width:420px;margin:auto;padding:14px 18px;border-radius:18px;background:#0b1f4df2;color:#fff;font-weight:800;text-align:center;box-shadow:0 14px 36px #0007;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
+#bildirim.acik{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){#bildirim{transition:none}}
+</style>
 </head>
 <body data-sekme="aktar">
 <header>
@@ -213,14 +228,17 @@ button.kucuk:disabled{opacity:.6}
     <input id="cihazAdi" maxlength="30" placeholder="Örn. Telefonum">
   </div>
   <div class="grup">
+    <button id="kayitKlasoru" hidden>Kayıt klasörü seç</button>
     <button id="hepsiniKaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Gelen dosyaları kaydet</button>
   </div>
   <div class="grup">
     <button id="otoKayit" aria-pressed="false"></button>
     <button id="ses" aria-pressed="false"></button>
+    <button id="onceSor" aria-pressed="false"></button>
   </div>
   <div class="grup">
     <button id="yukle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Uygulamayı yükle</button>
+    <button id="renk"></button>
     <button id="tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>Açık / koyu tema</button>
     <details><summary>Nasıl çalışır?</summary>
       <p>Siteyi iki cihazda açın. Aynı ağdaysanız ikincisi birinciyi bulur. Bulamazsa diğer cihazın kodunu girin veya QR kodu okutun. Aktarım boyunca iki sayfa da açık kalsın.</p>
@@ -236,7 +254,7 @@ button.kucuk:disabled{opacity:.6}
   <div class="kart gol">
     <h2>Bağlantı kodunuz</h2>
     <p>Diğer cihaza bu kodu girin</p>
-    <div id="kod" role="button" tabindex="0" aria-label="Kodu göster veya gizle"></div>
+    <div id="kod"></div>
     <div class="ikili">
       <button id="kopyalaKod"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 0 0-3 3v9"/></svg>Kodu kopyala</button>
       <button id="davet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Davet et</button>
@@ -272,6 +290,11 @@ button.kucuk:disabled{opacity:.6}
     <input type="file" id="foto" accept="image/*" capture="environment" hidden>
   </div>
   <div class="kart">
+    <div id="hazirlar">
+      <button type="button" class="kucuk ek">Hazır mısın?</button>
+      <button type="button" class="kucuk ek">Aldım, teşekkürler</button>
+      <button type="button" class="kucuk ek">Bir dakika bekle</button>
+    </div>
     <textarea id="metin" rows="3" placeholder="Metin veya link yazın"></textarea>
     <div class="ikili">
       <button id="yapistir">Yapıştır</button>
@@ -286,19 +309,31 @@ button.kucuk:disabled{opacity:.6}
     <input type="file" id="paylasSec" multiple hidden>
     <div id="uzak" hidden>
       <input id="ara" type="search" placeholder="Dosya adı ara" aria-label="Dosya adı ara">
+      <select id="tur" aria-label="Dosya türü">
+        <option value="">Tüm türler</option>
+        <option value="jpg|jpeg|png|gif|webp|heic">Fotoğraflar</option>
+        <option value="mp4|mkv|mov|avi|webm|3gp">Videolar</option>
+        <option value="mp3|m4a|wav|ogg|flac|aac|opus">Ses dosyaları</option>
+        <option value="pdf|docx?|xlsx?|pptx?|txt">Belgeler</option>
+      </select>
       <button id="tumunuAl" class="ana">Tümünü al</button>
       <ul id="uzakListe"></ul>
     </div>
   </div>
+  <button id="caldir" class="kucuk ek">Karşı telefonu çaldır</button>
   <button id="kes">Bağlantıyı kes</button>
 </div>
 
 <div class="kart" id="gecmisKart">
   <h2>Aktarımlar</h2>
   <div id="gecmisDugmeleri">
+    <button id="zipIndir" class="kucuk ek">Gelenleri ZIP indir</button>
     <button id="tumIptal" class="kucuk ek">Tümünü iptal et</button>
     <button id="listeTemizle" class="kucuk ek">Bitenleri temizle</button>
   </div>
+  <p id="ozet" role="status"></p>
+  <input id="gecmisAra" type="search" placeholder="Geçmişte ara" aria-label="Geçmişte ara">
+  <p id="kalan" role="status"></p>
   <ul id="gecmis"></ul>
 </div>
 
@@ -331,6 +366,7 @@ button.kucuk:disabled{opacity:.6}
   <button id="taraKapat">Vazgeç</button>
 </dialog>
 
+<div id="bildirim" role="status"></div>
 <button id="yenile" class="ana" hidden onclick="location.reload()">Tekrar dene</button>
 <script>
 setTimeout(() => {
@@ -380,6 +416,7 @@ function dosyaKaydi(ad, boyut, aciklama, iptalEt) {
   k.iptal = oge("button", "İptal", "kucuk");
   k.iptal.onclick = iptalEt;
   k.li.append(k.cubuk, k.iptal);
+  setTimeout(kalanGoster);
   return k;
 }
 
@@ -400,7 +437,27 @@ function ilerle(k, yapilan, yon) {
 
 const sureYaz = sn => sn < 60 ? sn + " sn" : sn < 3600 ? Math.ceil(sn / 60) + " dk" : Math.floor(sn / 3600) + " sa " + Math.floor(sn % 3600 / 60) + " dk";
 
+const sayilar = {giden: 0, gelen: 0, boyut: 0};
+let bildirimZamani;
+function bildir(metin) {
+  const b = document.getElementById("bildirim");
+  b.textContent = metin;
+  b.classList.add("acik");
+  clearTimeout(bildirimZamani);
+  bildirimZamani = setTimeout(() => b.classList.remove("acik"), 2500);
+}
+function kalanGoster() {
+  const n = document.querySelectorAll("#gecmis li progress:not([hidden])").length;
+  document.getElementById("kalan").textContent = n ? "Kalan aktarım: " + n : "";
+}
 function bitir(k, metin, sinif) {
+  setTimeout(kalanGoster);
+  if (sinif === "tamam") {
+    sayilar[metin.startsWith("Alındı") ? "gelen" : "giden"]++;
+    sayilar.boyut += k.boyut || 0;
+    bildir(metin.startsWith("Alındı") ? "✓ Dosya alındı" : "✓ Dosya gönderildi");
+    document.getElementById("ozet").textContent = "Bu oturumda " + sayilar.giden + " dosya gönderildi, " + sayilar.gelen + " dosya alındı. Toplam " + boyutYaz(sayilar.boyut) + ".";
+  }
   k.bilgi.textContent = metin;
   k.li.className = sinif;
   k.cubuk.hidden = true;
@@ -593,12 +650,18 @@ function al(veri) {
   const m = JSON.parse(veri);
   if (m.tur === "selam") {
     if (typeof m.ad === "string" && m.ad.trim()) durum("Bağlandı: " + m.ad.trim().slice(0, 30));
-    if (/^\d{6}$/.test(m.kod)) { yaz("sonCihaz", m.kod); sonCihaziGoster(); }
+    if (/^\d{6}$/.test(m.kod)) {  }
     return;
   }
   if (m.tur === "metin") navigator.vibrate?.(150);
   if (m.tur === "son") navigator.vibrate?.([100, 60, 100]);
   if (m.tur === "metin") { bipCal(); return metinGeldi(m.metin); }
+  if (m.tur === "caldir") { // aktarım sürerken gelse de dosyayı etkilemez
+    navigator.vibrate?.([300, 150, 300, 150, 300]);
+    bipCal();
+    bildir("Diğer telefon sizi arıyor");
+    return;
+  }
   if (m.tur === "durdur") { // karşı taraf, bizim gönderdiğimiz dosyayı istemiyor
     const k = giden.get(m.id);
     if (k) k.durduruldu = true;
@@ -653,6 +716,107 @@ async function diskSil(g) {
   } catch {}
 })();
 
+// Sayfa İndirilenler'i kendisi seçemez; kullanıcı klasörü bir kez gösterir (sayfa açık kaldıkça geçerli)
+const KLASOR_ADI = "MuGöl Dosya Transferi";
+let hedefKlasor = null, yazmaSirasi = Promise.resolve();
+
+async function klasoreYaz(dosya) {
+  const temiz = dosya.name.replace(/[\\/:*?"<>|]/g, "_");
+  const nokta = temiz.lastIndexOf(".");
+  const kok = nokta > 0 ? temiz.slice(0, nokta) : temiz, uzanti = nokta > 0 ? temiz.slice(nokta) : "";
+  let ad = temiz;
+  for (let n = 2; ; n++) { // aynı adlı dosyanın üzerine yazılmaz
+    try { await hedefKlasor.getFileHandle(ad); }
+    catch (e) { if (e.name === "NotFoundError") break; throw e; }
+    ad = kok + " (" + n + ")" + uzanti;
+  }
+  const yazici = await (await hedefKlasor.getFileHandle(ad, {create: true})).createWritable();
+  await yazici.write(dosya);
+  await yazici.close();
+}
+
+if (window.showDirectoryPicker) {
+  const dugme = document.getElementById("kayitKlasoru");
+  dugme.hidden = false;
+  dugme.onclick = async () => {
+    try {
+      const secilen = await showDirectoryPicker({mode: "readwrite", startIn: "downloads"});
+      hedefKlasor = secilen.name === KLASOR_ADI ? secilen : await secilen.getDirectoryHandle(KLASOR_ADI, {create: true});
+      dugme.textContent = "Kayıt klasörü: " + KLASOR_ADI;
+      klasorDeposu("readwrite", d => d.put(hedefKlasor, "kayit")).catch(() => {});
+    } catch (e) {
+      if (e.name !== "AbortError") alert("Bu klasör kullanılamadı. Başka bir klasör seçin.");
+    }
+  };
+}
+
+// seçilen klasör hatırlanır; izin yeniden gerekirse ekrana ilk dokunuşta istenir
+function klasorDeposu(kip, islem) {
+  return new Promise((tamam, hata) => {
+    const ac = indexedDB.open("mugol", 1);
+    ac.onupgradeneeded = () => ac.result.createObjectStore("ayar");
+    ac.onerror = () => hata(ac.error);
+    ac.onsuccess = () => {
+      const t = ac.result.transaction("ayar", kip), istek = islem(t.objectStore("ayar"));
+      t.oncomplete = () => { ac.result.close(); tamam(istek.result); };
+      t.onabort = () => { ac.result.close(); hata(t.error); };
+    };
+  });
+}
+
+if (window.showDirectoryPicker) (async () => {
+  try {
+    const kayitli = await klasorDeposu("readonly", d => d.get("kayit"));
+    if (!kayitli || hedefKlasor) return;
+    const kullan = () => {
+      hedefKlasor = kayitli;
+      document.getElementById("kayitKlasoru").textContent = "Kayıt klasörü: " + KLASOR_ADI;
+    };
+    if (await kayitli.queryPermission({mode: "readwrite"}) === "granted") return kullan();
+    addEventListener("click", async () => {
+      if (hedefKlasor) return;
+      try { if (await kayitli.requestPermission({mode: "readwrite"}) === "granted") kullan(); } catch {}
+    }, {once: true, capture: true});
+  } catch {}
+})();
+
+// ZIP (sıkıştırmasız): gelen dosyaları tek dosyada toplar
+const CRC = Uint32Array.from({length: 256}, (_, n) => {
+  for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+async function crc32(dosya) {
+  let c = 0xffffffff;
+  for (let i = 0; i < dosya.size; i += 1 << 20)
+    for (const b of new Uint8Array(await dosya.slice(i, i + (1 << 20)).arrayBuffer())) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+async function zipYap(dosyalar) {
+  const govde = [], dizin = [], adlar = new Set();
+  let konum = 0;
+  const yapi = alanlar => { // [bayt sayısı, değer] çiftlerini küçük uçlu yazar
+    const d = [];
+    for (const [n, v] of alanlar) for (let i = 0; i < n; i++) d.push((v >>> (8 * i)) & 255);
+    return new Uint8Array(d);
+  };
+  for (const f of dosyalar) {
+    let ad = f.name.replace(/[\\/]/g, "_");
+    for (let n = 2; adlar.has(ad); n++) ad = n + "_" + f.name.replace(/[\\/]/g, "_");
+    adlar.add(ad);
+    const adBayt = new TextEncoder().encode(ad);
+    const ortak = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 33], [4, await crc32(f)], [4, f.size], [4, f.size], [2, adBayt.length], [2, 0]];
+    const bas = yapi([[4, 0x04034b50], ...ortak]);
+    govde.push(bas, adBayt, f);
+    dizin.push(yapi([[4, 0x02014b50], [2, 20], ...ortak, [2, 0], [2, 0], [2, 0], [4, 0], [4, konum]]), adBayt);
+    konum += bas.length + adBayt.length + f.size;
+  }
+  const dizinBoyu = dizin.reduce((t, x) => t + x.length, 0);
+  const son = yapi([[4, 0x06054b50], [2, 0], [2, 0], [2, dosyalar.length], [2, dosyalar.length], [4, dizinBoyu], [4, konum], [2, 0]]);
+  return new Blob([...govde, ...dizin, son], {type: "application/zip"});
+}
+// ZIP sonu
+const alinanlar = [];
+
 async function dosyaTamam(g) {
   g.k.iptal.hidden = true;
   let dosya;
@@ -666,6 +830,7 @@ async function dosyaTamam(g) {
     return bitir(g.k, "Kaydedilemedi. Cihazda yer açıp tekrar gönderin.", "hata");
   }
   const url = URL.createObjectURL(dosya);
+  alinanlar.push(dosya);
   bitir(g.k, "Alındı · " + boyutYaz(g.alinan), "tamam");
   if (/^image\/(png|jpe?g|gif|webp)$/.test(g.mime)) {
     const resim = oge("img");
@@ -677,7 +842,14 @@ async function dosyaTamam(g) {
   a.href = url;
   a.download = g.ad;
   g.k.li.append(a);
-  if (oku("otoKayit")) a.click();
+  if (hedefKlasor) {
+    try {
+      await (yazmaSirasi = yazmaSirasi.catch(() => {}).then(() => klasoreYaz(dosya)));
+      g.k.bilgi.textContent += " · MuGöl klasörüne kaydedildi";
+    } catch {
+      g.k.bilgi.textContent += " · Klasöre kaydedilemedi, Kaydet'e dokunun";
+    }
+  } else if (oku("otoKayit")) a.click();
   bipCal();
   if (navigator.canShare?.({files: [dosya]})) {
     const paylas = oge("button", "Paylaş", "kucuk");
@@ -712,6 +884,18 @@ async function dosyaGonder(f, id, c) {
   giden.delete(id);
 }
 
+// "Göndermeden önce sor" açıksa dosya sayısı, toplam boyut ve adlar onaya sunulur
+function secileniGonder(secilen) {
+  const liste = [...secilen];
+  if (!liste.length) return;
+  if (oku("onceSor")) {
+    const toplam = liste.reduce((t, f) => t + f.size, 0);
+    const adlar = liste.slice(0, 8).map(f => f.name).join("\n") + (liste.length > 8 ? "\n…" : "");
+    if (!confirm(liste.length + " dosya, " + boyutYaz(toplam) + " gönderilsin mi?\n\n" + adlar)) return;
+  }
+  sirayaAl(liste);
+}
+
 function sirayaAl(dosyalar) {
   const c = conn;
   if (!c) return;
@@ -740,6 +924,7 @@ $("tuslar").onclick = e => {
   kutu.value = is === "temizle" ? "" : is === "sil" ? kutu.value.slice(0, -1) : (kutu.value + tus.textContent).slice(0, 6);
   kutu.dispatchEvent(new Event("input"));
   navigator.vibrate?.(15);
+  if (!is && kutu.value.length === 6) $("baglanBtn").click(); // altıncı rakamda kendiliğinden bağlanır
 };
 
 // rakam klavyesi gizli durur; kutuya dokununca açılır, Bağlan'a basınca kapanır
@@ -759,7 +944,7 @@ $("baglanBtn").onclick = () => {
   kur(giden_(ONEK + kod));
 };
 
-$("dosya").onchange = e => { sirayaAl(e.target.files); e.target.value = ""; };
+$("dosya").onchange = e => { secileniGonder(e.target.files); e.target.value = ""; };
 $("alan").ondragover = e => { e.preventDefault(); $("alan").classList.add("uzerinde"); };
 $("alan").ondragleave = () => $("alan").classList.remove("uzerinde");
 $("alan").ondrop = e => {
@@ -806,8 +991,6 @@ $("menuAc").onclick = () => $("menu").showModal();
 $("menuKapat").onclick = () => $("menu").close();
 $("menu").onclick = e => { if (e.target === $("menu")) { const r = $("menu").getBoundingClientRect(); if (e.clientX > r.right) $("menu").close(); } };
 $("sonBtn").onclick = () => { $("hedef").value = oku("sonCihaz"); $("baglanBtn").click(); };
-$("kod").onclick = () => $("kod").classList.toggle("acik");
-$("kod").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("kod").click(); } };
 $("kopyalaKod").onclick = () => navigator.clipboard.writeText($("kod").textContent)
   .then(() => durum("Kod kopyalandı"), () => durum("Kopyalanamadı. Kodu elle yazın."));
 $("hepsiniKaydet").onclick = () => {
@@ -875,16 +1058,55 @@ $("tarayici").onclose = kamerayiKapat;
 try { localStorage.removeItem("gecmis"); } catch {}
 
 $("galeriBtn").onclick = () => $("galeri").click();
-$("galeri").onchange = e => { sirayaAl(e.target.files); e.target.value = ""; };
+$("galeri").onchange = e => { secileniGonder(e.target.files); e.target.value = ""; };
+// aktarım sürerken sayfa yanlışlıkla kapatılmasın
+addEventListener("beforeunload", e => {
+  if ($("gecmis").querySelector("li progress:not([hidden])")) { e.preventDefault(); e.returnValue = ""; }
+});
+$("caldir").onclick = () => {
+  if (!conn?.open) return;
+  yolla({tur: "caldir"});
+  bildir("Çaldırma isteği gönderildi");
+};
+$("gecmisAra").oninput = e => {
+  const q = e.target.value.toLocaleLowerCase("tr");
+  for (const li of $("gecmis").children) li.hidden = !li.textContent.toLocaleLowerCase("tr").includes(q);
+};
+$("zipIndir").onclick = async () => {
+  const boyut = alinanlar.reduce((t, f) => t + f.size, 0);
+  if (!alinanlar.length) return bildir("Henüz alınan dosya yok");
+  if (boyut > 2e9 || alinanlar.length > 65000) return bildir("ZIP için dosyalar çok büyük");
+  $("zipIndir").disabled = true;
+  bildir("ZIP hazırlanıyor…");
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await zipYap(alinanlar));
+    a.download = "MuGol-" + new Date().toISOString().slice(0, 10) + ".zip";
+    a.click();
+  } catch { bildir("ZIP hazırlanamadı"); }
+  $("zipIndir").disabled = false;
+};
+
+// cihaz kaydı tutulmaz; önceki sürümlerden kalanlar silinir
+try { localStorage.removeItem("cihazlar"); localStorage.removeItem("sonCihaz"); } catch {}
+$("sonBtn").hidden = true;
+
+$("hazirlar").onclick = e => { // yazılmakta olan metne dokunmaz
+  const tus = e.target.closest("button");
+  if (!tus || !conn?.open) return;
+  yolla({tur: "metin", metin: tus.textContent});
+  kayit(tus.textContent, "Gönderilen metin");
+  bildir("Mesaj gönderildi");
+};
 $("klasorBtn").onclick = () => $("klasor").click();
-$("klasor").onchange = e => { sirayaAl([...e.target.files].filter(f => !f.name.startsWith("."))); e.target.value = ""; };
+$("klasor").onchange = e => { secileniGonder([...e.target.files].filter(f => !f.name.startsWith("."))); e.target.value = ""; };
 $("tumIptal").onclick = () => {
   for (const b of $("gecmis").querySelectorAll("li progress:not([hidden]) ~ button:not([hidden])")) b.click();
 };
 $("listeTemizle").onclick = () => {
   const bitenler = $("gecmis").querySelectorAll("li.tamam, li.hata");
   if (bitenler.length && confirm("Biten aktarımlar listeden silinsin mi? Kaydetmediğiniz dosyalar kaybolur."))
-    bitenler.forEach(li => li.remove());
+    { bitenler.forEach(li => li.remove()); alinanlar.length = 0; }
 };
 $("fotoBtn").onclick = () => $("foto").click();
 $("foto").onchange = e => { sirayaAl(e.target.files); e.target.value = ""; };
@@ -898,8 +1120,24 @@ function ayarDugmesi(id, ad) {
   $(id).onclick = () => { yaz(id, oku(id) ? "" : "1"); goster(); };
   goster();
 }
+// ilk açılışta otomatik kaydetme açık gelir; kullanıcı kapatırsa kapalı kalır
+try { if (localStorage.getItem("otoKayit") === null) yaz("otoKayit", "1"); } catch {}
 ayarDugmesi("otoKayit", "Otomatik kaydet");
 ayarDugmesi("ses", "Bildirim sesi");
+ayarDugmesi("onceSor", "Göndermeden önce sor");
+
+const RENKLER = {mavi: "Mavi", zumrut: "Zümrüt", altin: "Altın"};
+function renkUygula(ad) {
+  if (!RENKLER[ad]) ad = "mavi";
+  document.body.dataset.renk = ad;
+  $("renk").textContent = "Renk teması: " + RENKLER[ad];
+}
+$("renk").onclick = () => {
+  const adlar = Object.keys(RENKLER), yeni = adlar[(adlar.indexOf(document.body.dataset.renk) + 1) % adlar.length];
+  yaz("renk", yeni);
+  renkUygula(yeni);
+};
+renkUygula(oku("renk"));
 
 // Tarayıcılar sesi ancak bir dokunuştan sonra çalmaya izin verir
 let sesAygiti;
@@ -960,17 +1198,26 @@ async function listeGonder(girdiler) {
   if (!conn?.open) return;
   paylasilan = girdiler;
   const dosyalar = [];
-  for (const g of girdiler) dosyalar.push({ad: g.yol.slice(-120), boyut: (await g.al()).size});
-  yolla({tur: "liste", dosyalar});
+  const okunan = [];
+  for (const g of girdiler) {
+    try {
+      dosyalar.push({ad: g.yol.slice(-120), boyut: (await g.al()).size});
+      okunan.push(g);
+    } catch {} // okunamayan dosya atlanır, diğerleri paylaşılır
+  }
+  paylasilan = okunan;
+  // tek mesaj sınırını aşmamak için liste 200'erli parçalarla gider
+  for (let bas = 0; bas === 0 || bas < dosyalar.length; bas += 200)
+    yolla({tur: "liste", bas, dosyalar: dosyalar.slice(bas, bas + 200)});
   el("durdur").hidden = false;
   bilgi(dosyalar.length + " dosyanız karşı cihaza açık.");
 }
 async function klasorTara(klasor, yol, sonuc, derinlik) {
   for await (const [ad, h] of klasor.entries()) {
-    if (sonuc.length >= 300) return;
+    if (sonuc.length >= 5000) return;
     if (ad.startsWith(".")) continue;
     if (h.kind === "file") sonuc.push({yol: yol + ad, al: () => h.getFile()});
-    else if (derinlik < 3) await klasorTara(h, yol + ad + "/", sonuc, derinlik + 1);
+    else if (derinlik < 20) await klasorTara(h, yol + ad + "/", sonuc, derinlik + 1);
   }
 }
 if (!window.showDirectoryPicker) document.getElementById("izinVer").textContent = "İzin ver ve dosya seç";
@@ -989,7 +1236,7 @@ el("izinVer").onclick = async () => {
 el("izinRed").onclick = () => { el("izin").close(); vazgec(); };
 el("izin").addEventListener("cancel", vazgec);
 el("paylasSec").onchange = e => {
-  const secilen = [...e.target.files].slice(0, 300);
+  const secilen = [...e.target.files].slice(0, 5000);
   e.target.value = "";
   listeGonder(secilen.map(f => ({yol: f.name, al: async () => f})));
 };
@@ -1012,7 +1259,9 @@ function paylasimMesaji(m) {
     return true;
   }
   if (m.tur !== "liste") return false;
-  el("uzakListe").replaceChildren(...m.dosyalar.map((d, no) => {
+  if (!m.bas) el("uzakListe").replaceChildren();
+  el("uzakListe").append(...m.dosyalar.map((d, i) => {
+    const no = (m.bas || 0) + i;
     const li = document.createElement("li"), ad = oge("div", d.ad), dugme = oge("button", "Al · " + boyutYaz(d.boyut));
     ad.className = "ad";
     dugme.className = "kucuk";
@@ -1020,18 +1269,26 @@ function paylasimMesaji(m) {
     li.append(ad, dugme);
     return li;
   }));
-  el("uzak").hidden = !m.dosyalar.length;
-  bilgi(m.dosyalar.length ? m.dosyalar.length + " dosya geldi. Hepsi için Tümünü al'a dokunun." : "Paylaşılan dosya yok.");
+  suz();
+  const toplam = el("uzakListe").children.length;
+  el("uzak").hidden = !toplam;
+  bilgi(toplam ? toplam + " dosya geldi. Hepsi için Tümünü al'a dokunun." : "Paylaşılan dosya yok.");
   return true;
 }
 // aramada gizlenen ve zaten istenen dosyalar atlanır
 el("tumunuAl").onclick = () => {
   for (const li of el("uzakListe").children) if (!li.hidden) li.querySelector("button").click();
 };
-el("ara").oninput = e => {
-  const q = e.target.value.toLocaleLowerCase("tr");
-  for (const li of el("uzakListe").children) li.hidden = !li.firstChild.textContent.toLocaleLowerCase("tr").includes(q);
-};
+// arama ve tür seçimi birlikte uygulanır
+function suz() {
+  const q = el("ara").value.toLocaleLowerCase("tr"), t = el("tur").value;
+  const uzanti = t && new RegExp("\\.(" + t + ")$", "i");
+  for (const li of el("uzakListe").children) {
+    const ad = li.firstChild.textContent;
+    li.hidden = !ad.toLocaleLowerCase("tr").includes(q) || (!!uzanti && !uzanti.test(ad));
+  }
+}
+el("ara").oninput = el("tur").onchange = suz;
 new MutationObserver(() => {
   if (!el("aktar").hidden) return;
   paylasilan = [];
