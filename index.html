@@ -333,8 +333,10 @@ function baslat(gecici) {
   const kod = !gecici && /^\d{6}$/.test(sakli) ? sakli : yeniKod();
   if (!sakli) yaz("kodum", kod);
   peer = new Peer(ONEK + kod);
+  peer.on("disconnected", () => setTimeout(yenidenBaglan, 3000));
   peer.on("open", () => {
     $("yenile").hidden = true;
+    if (conn?.open) return; // dosya bağlantısı sürüyorsa ekranı değiştirme
     $("kod").replaceChildren(...[...kod].map(r => oge("span", r)));
     $("baglan").hidden = false;
     durum("Hazır, bağlantı bekleniyor");
@@ -351,9 +353,17 @@ function baslat(gecici) {
   peer.on("error", e => {
     if (e.type === "unavailable-id") { peer.destroy(); return baslat(true); }
     if (e.type === "peer-unavailable") { conn = null; return durum("Bu kodla cihaz bulunamadı."); }
+    if (["network", "server-error", "socket-error", "socket-closed", "disconnected"].includes(e.type))
+      return durum("Sunucuya ulaşılamıyor, yeniden deneniyor…");
     durum("Bağlantı hatası: " + e.type);
   });
 }
+
+// Uygulama arka plana geçince veya internet dalgalanınca sunucu bağlantısı kopar
+function yenidenBaglan() {
+  if (peer && peer.disconnected && !peer.destroyed) peer.reconnect();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) yenidenBaglan(); });
 
 function kur(c) {
   conn = c;
@@ -556,6 +566,10 @@ $("baglanBtn").onclick = () => {
   const kod = $("hedef").value.trim();
   if (!/^\d{6}$/.test(kod)) return durum("6 haneli kodu girin.");
   if (kod === $("kod").textContent) return durum("Bu sizin kodunuz. Diğer cihazın kodunu girin.");
+  if (!peer || peer.disconnected) {
+    yenidenBaglan();
+    return durum("Sunucuya bağlanılıyor. Birkaç saniye sonra tekrar deneyin.");
+  }
   if (conn) conn.close();
   durum("Bağlanıyor…");
   kur(peer.connect(ONEK + kod, {reliable: true, serialization: "raw"}));
